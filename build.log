@@ -1,0 +1,22 @@
+
+> hr-dashboard@0.1.0 build
+> next build
+
+▲ Next.js 16.2.10 (Turbopack)
+- Environments: .env
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 18.6s
+  Running TypeScript ...
+  Finished TypeScript in 779ms ...
+  Collecting page data using 3 workers ...
+  Generating static pages using 3 workers (0/14) ...
+Error occurred prerendering page "/jobs/new". Read more: https://nextjs.org/docs/messages/prerender-error
+Error: Functions cannot be passed directly to Client Components unless you explicitly expose it by marking it with "use server". Or maybe you meant to call this function rather than return it.
+  {$$typeof: ..., render: function, displayName: ...}
+                          ^^^^^^^^
+    at stringify (<anonymous>) {
+  digest: '1165975992'
+}
+Export encountered an error on /(dashboard)/jobs/new/page: /jobs/new, exiting the build.
+⨯ Next.js build worker exited with code: 1 and signal: null

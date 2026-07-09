@@ -1,0 +1,93 @@
+# Implementation Plan - Custom Job Form Builder & Public Apply Route
+
+We will remove the dependency on n8n and Google Forms, replacing it with a fully-integrated, custom Application Form Builder inside each Job's details page. Candidates will be able to apply via a public form link, and their submissions will instantly generate Candidate records in Mongoose.
+
+---
+
+## User Review Required
+
+> [!IMPORTANT]
+> **Database Schema Changes**: 
+> - `JobSchema`: Add `customForm` (Mongoose Mixed) containing the form status (`Draft`, `Active`, `Paused`) and field configurations (labels, field types, required flags).
+> - `CandidateSchema`: Add `customData` (Mongoose Mixed) to store any custom input responses from candidates.
+>
+> **Clerk Middleware Update**:
+> - `src/proxy.js`: Exclude `/apply/(.*)` and `/api/apply/(.*)` paths from Clerk authentication, allowing public candidates to view forms and submit applications.
+
+---
+
+## Proposed Changes
+
+### Database Layer
+
+#### [MODIFY] [job.model.js](file:///c:/Users/Rakesh%20Maurya/Desktop/HR_Automation_System/hr-dashboard/src/lib/models/job.model.js)
+- Add `customForm` Mixed field with default `null`. When configured, it will store:
+  ```json
+  {
+    "status": "Draft",
+    "fields": [
+      { "id": "name", "type": "text", "label": "Full Name", "required": true },
+      { "id": "email", "type": "text", "label": "Email Address", "required": true },
+      { "id": "resume", "type": "file", "label": "Upload Resume", "required": true }
+    ]
+  }
+  ```
+
+#### [MODIFY] [candidate.model.js](file:///c:/Users/Rakesh%20Maurya/Desktop/HR_Automation_System/hr-dashboard/src/lib/models/candidate.model.js)
+- Add `customData` Mixed field to store additional form submission key-value responses.
+
+---
+
+### Clerk Authentication Middleware
+
+#### [MODIFY] [proxy.js](file:///c:/Users/Rakesh%20Maurya/Desktop/HR_Automation_System/hr-dashboard/src/proxy.js)
+- Update `isPublicRoute` to include candidate-facing routes:
+  - `/apply/:id` (public form rendering)
+  - `/api/apply/:id` (public form config fetch & application submission POST)
+
+---
+
+### Backend API Endpoints
+
+#### [NEW] [route.js (Public Apply API)](file:///c:/Users/Rakesh%20Maurya/Desktop/HR_Automation_System/hr-dashboard/src/app/api/apply/route.js)
+- **`GET /api/apply?id=[id]`**: Publicly fetches only the job details (`title`, `department`) and `customForm` configuration (safe, prevents privacy leaks of candidate lists).
+- **`POST /api/apply`**: Inserts a new `Candidate` in MongoDB:
+  - Automatically parses Name, Email, and Resume fields.
+  - Map remaining fields into `customData`.
+  - Increments the application count on the parent Job document.
+
+---
+
+### Frontend Pages & Components
+
+#### [MODIFY] [page.js (Jobs list)](file:///c:/Users/Rakesh%20Maurya/Desktop/HR_Automation_System/hr-dashboard/src/app/%28dashboard%29/jobs/page.js)
+- Remove `max-w-5xl mx-auto` and expand container to full-width (`w-full`).
+
+#### [MODIFY] [page.js (Job details)](file:///c:/Users/Rakesh%20Maurya/Desktop/HR_Automation_System/hr-dashboard/src/app/%28dashboard%29/jobs/%5Bid%5D/page.js)
+- Remove `max-w-5xl mx-auto` constraints to widen the page content.
+- Redesign the **Job Details** tab into a responsive **two-column layout**:
+  - **Left Column**: Job info display and editing fields.
+  - **Right Column**: Integrated **Application Form Builder** showing:
+    - Form Status controls: `[Start]` (Active), `[Stop / Revoke]` (Paused), and `[Regenerate]` (resets structure).
+    - Shareable public link with a Copy button (if Active).
+    - Dynamic field editor listing Name, Email, Resume, and custom fields.
+    - Inline edit options to toggle `required` and labels.
+    - Actions to add Text, Checkbox, or File upload fields.
+    - `[Preview]` button triggering an interactive overlay modal simulating the candidate view.
+
+#### [NEW] [page.js (Public Candidate Form)](file:///c:/Users/Rakesh%20Maurya/Desktop/HR_Automation_System/hr-dashboard/src/app/apply/%5Bid%5D/page.js)
+- Publicly accessible page rendering the custom-configured form.
+- Handles text validation, checkbox checks, file selection, and submits payloads to `/api/apply`.
+- Shows a confirmation success page when completed.
+
+---
+
+## Verification Plan
+
+### Automated & Manual Verification
+- We will verify:
+  1. Spacing changes correctly expand layout width.
+  2. The custom form builder initializes, saves fields, and updates form statuses (`Draft`, `Active`, `Paused`).
+  3. The shareable public link works in an unauthenticated session.
+  4. Submitting a candidate application creates a Candidate record in MongoDB with custom inputs and increments the Job's total application count.
+  5. The dynamic stage transitions and results render accurately.

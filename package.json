@@ -2,19 +2,25 @@
   "name": "hr-dashboard",
   "version": "0.1.0",
   "private": true,
+  "type": "module",
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "seed": "node -r dotenv/config src/lib/seed.js"
   },
   "dependencies": {
+    "@clerk/nextjs": "^7.5.12",
+    "lucide-react": "^0.408.0",
+    "mongoose": "^9.7.3",
     "next": "16.2.10",
     "react": "19.2.4",
     "react-dom": "19.2.4"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
+    "dotenv": "^17.4.2",
     "eslint": "^9",
     "eslint-config-next": "16.2.10",
     "tailwindcss": "^4"
